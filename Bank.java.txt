@@ -1,0 +1,353 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
+ */
+package dbmsm;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.sql.*;
+
+public class BankManagementGUI {
+
+    static final String DB_URL = "jdbc:mysql://localhost:3306/bank_db?useSSL=false&serverTimezone=UTC";
+    static final String USER = "root";
+    static final String PASS = "dbms";
+
+    JFrame frame;
+
+    public BankManagementGUI() {
+        frame = new JFrame("Bank Management System");
+        frame.setSize(1000, 500);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.add("Account", accountPanel());
+        tabs.add("Loan", loanPanel());
+        tabs.add("Customer", customerPanel());
+
+        frame.add(tabs);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setVisible(true);
+    }
+
+    Connection getConnection() throws Exception {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(DB_URL, USER, PASS);
+    }
+
+    // ================= ACCOUNT =================
+    JPanel accountPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Account ID", "Name", "Type", "Balance"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton delete = new JButton("Delete");
+        JButton update = new JButton("Update");
+
+        btn.add(load); btn.add(add); btn.add(delete); btn.add(update);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM account");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getInt("account_id"),
+                            rs.getString("name"),
+                            rs.getString("type"),
+                            rs.getDouble("balance")
+                    });
+                }
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO account VALUES (?, ?, ?, ?)");
+
+                ps.setInt(1, Integer.parseInt(JOptionPane.showInputDialog("Account ID")));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setString(3, JOptionPane.showInputDialog("Type"));
+                ps.setDouble(4, Double.parseDouble(JOptionPane.showInputDialog("Balance")));
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Added!");
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            int id = (int) model.getValueAt(row, 0);
+
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement("DELETE FROM account WHERE account_id=?");
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                model.removeRow(row);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        update.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            try (Connection c = getConnection()) {
+                int id = (int) model.getValueAt(row, 0);
+
+                String name = JOptionPane.showInputDialog("Name", model.getValueAt(row, 1));
+                String type = JOptionPane.showInputDialog("Type", model.getValueAt(row, 2));
+                double balance = Double.parseDouble(JOptionPane.showInputDialog("Balance", model.getValueAt(row, 3)));
+
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE account SET name=?, type=?, balance=? WHERE account_id=?");
+
+                ps.setString(1, name);
+                ps.setString(2, type);
+                ps.setDouble(3, balance);
+                ps.setInt(4, id);
+
+                ps.executeUpdate();
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= LOAN =================
+    JPanel loanPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Loan ID", "Type", "Amount", "Interest"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton delete = new JButton("Delete");
+        JButton update = new JButton("Update");
+
+        btn.add(load); btn.add(add); btn.add(delete); btn.add(update);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM loan");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getInt("loan_id"),
+                            rs.getString("loan_type"),
+                            rs.getDouble("amount"),
+                            rs.getDouble("interest")
+                    });
+                }
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO loan VALUES (?, ?, ?, ?)");
+
+                ps.setInt(1, Integer.parseInt(JOptionPane.showInputDialog("Loan ID")));
+                ps.setString(2, JOptionPane.showInputDialog("Loan Type"));
+                ps.setDouble(3, Double.parseDouble(JOptionPane.showInputDialog("Amount")));
+                ps.setDouble(4, Double.parseDouble(JOptionPane.showInputDialog("Interest")));
+
+                ps.executeUpdate();
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            int id = (int) model.getValueAt(row, 0);
+
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement("DELETE FROM loan WHERE loan_id=?");
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                model.removeRow(row);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        update.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            try (Connection c = getConnection()) {
+                int id = (int) model.getValueAt(row, 0);
+
+                String type = JOptionPane.showInputDialog("Loan Type", model.getValueAt(row, 1));
+                double amount = Double.parseDouble(JOptionPane.showInputDialog("Amount", model.getValueAt(row, 2)));
+                double interest = Double.parseDouble(JOptionPane.showInputDialog("Interest", model.getValueAt(row, 3)));
+
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE loan SET loan_type=?, amount=?, interest=? WHERE loan_id=?");
+
+                ps.setString(1, type);
+                ps.setDouble(2, amount);
+                ps.setDouble(3, interest);
+                ps.setInt(4, id);
+
+                ps.executeUpdate();
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= CUSTOMER =================
+    JPanel customerPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Customer ID", "Name", "Contact", "Account ID", "Loan ID"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton delete = new JButton("Delete");
+        JButton update = new JButton("Update");
+
+        btn.add(load); btn.add(add); btn.add(delete); btn.add(update);
+
+        load.addActionListener(e -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM customer");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getInt("customer_id"),
+                            rs.getString("name"),
+                            rs.getString("contact"),
+                            rs.getInt("account_id"),
+                            rs.getInt("loan_id")
+                    });
+                }
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO customer VALUES (?, ?, ?, ?, ?)");
+
+                ps.setInt(1, Integer.parseInt(JOptionPane.showInputDialog("Customer ID")));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setString(3, JOptionPane.showInputDialog("Contact"));
+                ps.setInt(4, Integer.parseInt(JOptionPane.showInputDialog("Account ID")));
+                ps.setInt(5, Integer.parseInt(JOptionPane.showInputDialog("Loan ID")));
+
+                ps.executeUpdate();
+                JOptionPane.showMessageDialog(null, "Added!");
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            int id = (int) model.getValueAt(row, 0);
+
+            try (Connection c = getConnection()) {
+                PreparedStatement ps = c.prepareStatement("DELETE FROM customer WHERE customer_id=?");
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                model.removeRow(row);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        update.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1) return;
+
+            try (Connection c = getConnection()) {
+                int id = (int) model.getValueAt(row, 0);
+
+                String name = JOptionPane.showInputDialog("Name", model.getValueAt(row, 1));
+                String contact = JOptionPane.showInputDialog("Contact", model.getValueAt(row, 2));
+                int acc = Integer.parseInt(JOptionPane.showInputDialog("Account ID", model.getValueAt(row, 3)));
+                int loan = Integer.parseInt(JOptionPane.showInputDialog("Loan ID", model.getValueAt(row, 4)));
+
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE customer SET name=?, contact=?, account_id=?, loan_id=? WHERE customer_id=?");
+
+                ps.setString(1, name);
+                ps.setString(2, contact);
+                ps.setInt(3, acc);
+                ps.setInt(4, loan);
+                ps.setInt(5, id);
+
+                ps.executeUpdate();
+                load.doClick();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(BankManagementGUI::new);
+    }
+}
